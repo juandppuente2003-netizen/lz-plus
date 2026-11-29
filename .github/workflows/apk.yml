@@ -49,12 +49,16 @@ jobs:
         run: gradle assembleDebug --no-daemon
 
       - name: Renombrar
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk LZ-PLUS.apk
+        run: |
+          cp android/app/build/outputs/apk/tv/debug/app-tv-debug.apk LZ-PLUS.apk
+          cp android/app/build/outputs/apk/movil/debug/app-movil-debug.apk LZ-PLUS-Movil.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: LZ-PLUS-apk
-          path: LZ-PLUS.apk
+          path: |
+            LZ-PLUS.apk
+            LZ-PLUS-Movil.apk
 
       - name: Publicar descarga directa
         uses: softprops/action-gh-release@v2
@@ -65,8 +69,11 @@ jobs:
           body: |
             apk-version: ${{ github.run_number }}
             Android TV (app Downloader): https://github.com/${{ github.repository }}/releases/latest/download/LZ-PLUS.apk
+            Teléfono Android: https://github.com/${{ github.repository }}/releases/latest/download/LZ-PLUS-Movil.apk
             Windows: LZ-PLUS-Windows-instalador.exe (o la versión portátil)
-          files: LZ-PLUS.apk
+          files: |
+            LZ-PLUS.apk
+            LZ-PLUS-Movil.apk
           make_latest: true
 
   windows:
@@ -120,6 +127,7 @@ jobs:
             apk-version: ${{ github.run_number }}
             win-version: ${{ github.run_number }}
             Android TV (app Downloader): https://github.com/${{ github.repository }}/releases/latest/download/LZ-PLUS.apk
+            Teléfono Android: https://github.com/${{ github.repository }}/releases/latest/download/LZ-PLUS-Movil.apk
             Windows: LZ-PLUS-Windows-instalador.exe (o la versión portátil)
           files: |
             windows/dist/LZ-PLUS-Windows-instalador.exe
