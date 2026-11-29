@@ -710,10 +710,15 @@ const applyCfg = (c) => { if (!c || !Array.isArray(c.servers)) throw new Error('
     // misma configuración y ya no vienen, se quitan; los que agregaste a mano en este aparato se respetan.
     const nm = (x) => String(x.name || '').trim().toLowerCase(), sk = (x) => x.url || x.host + x.user;
     const inCfg = new Set(c.servers.map(sk)), byName = new Map(c.servers.map((x) => [nm(x), x]));
+    const sig = () => JSON.stringify([(S.servers || []).map((x) => nm(x) + '|' + sk(x)), S.lang, S.subLang, S.onlyAvail, S.iptvOff]), before = sig();
     S.servers = S.servers.filter((x) => { const m = byName.get(nm(x)); if (m && sk(m) !== sk(x)) return false; if (x.fromCfg && !inCfg.has(sk(x))) return false; return true; });
     const have = new Set(S.servers.map(sk));
-    S.servers.forEach((x) => { if (inCfg.has(sk(x))) x.fromCfg = true; });
+    const bySk = new Map(c.servers.map((x) => [sk(x), x]));
+    S.servers.forEach((x) => { if (inCfg.has(sk(x))) { x.fromCfg = true; const m = bySk.get(sk(x)); if (m && m.name) x.name = m.name; } });   // nombre al día
     c.servers.forEach((x) => { if (!have.has(sk(x))) S.servers.push({...x, id: newId(), fromCfg: true}); });
+    // Mismo orden que la configuración (videos, subtítulos, catálogos); los que agregaste a mano van al final
+    const ord = new Map(c.servers.map((x, i) => [sk(x), i])), pos = new Map(S.servers.map((x, i) => [x, i]));
+    S.servers.sort((a, b) => ((ord.has(sk(a)) ? ord.get(sk(a)) : 1000) - (ord.has(sk(b)) ? ord.get(sk(b)) : 1000)) || (pos.get(a) - pos.get(b)));
     ['favs', 'lib'].forEach((k) => { const seen = new Set((S[k] || []).map((x) => x.url || keyOf(x))); (c[k] || []).forEach((x) => { if (!seen.has(x.url || keyOf(x))) (S[k] = S[k] || []).push(x); }); });
     // Borrado de historial ordenado desde tu archivo de código ("wipe"): se hace una sola vez en cada aparato
     if (c.wipe && c.wipe !== S.wipeDone) {
@@ -722,7 +727,9 @@ const applyCfg = (c) => { if (!c || !Array.isArray(c.servers)) throw new Error('
       S.wipeDone = c.wipe; built.inicio = false;
     }
     ['lang', 'subLang', 'iptv', 'cue'].forEach((k) => { if (c[k]) S[k] = c[k]; }); if (c.tmdb && !S.tmdb) S.tmdb = c.tmdb; if (c.onlyAvail != null) S.onlyAvail = c.onlyAvail; if (c.iptvOff != null) S.iptvOff = c.iptvOff;
-    save(); AV = {}; saveAV(); cache.clear(); Object.keys(built).forEach((k) => built[k] = false); };
+    save();
+    if (sig() === before && !c.wipe) return;   // nada cambió: se conserva lo ya revisado (antes se borraba en cada arranque)
+    AV = {}; saveAV(); cache.clear(); Object.keys(built).forEach((k) => built[k] = false); };
 // En la TV: busca tu computadora en la red de tu casa y trae tu configuración
 async function findPc(onStep) {
   const tryHost = async (h) => { try { const r = await withTimeout(fetch('http://' + h + ':8080/lz-proxy/ping'), 1500); const j = await r.json(); return j.lzproxy ? h : null; } catch { return null; } };
